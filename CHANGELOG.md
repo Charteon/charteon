@@ -6,6 +6,21 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- **Report data is no longer evaluated as JavaScript.** A title, category,
+  series name or label starting with `js:` was run as code, during server-side
+  rendering and in the reader's browser for HTML exports. Only the option
+  builder and `optionExpression` can contribute functions now; component
+  attributes cannot. Reports filled with an older version should be filled
+  again.
+- **Charts are isolated from each other.** A JavaScript context that ran code
+  from an option is discarded instead of being reused for the next report.
+- **Rendering has a time limit**, 60 seconds by default
+  (`-Dtech.charteon.render.timeout.seconds`).
+- **HTML export escapes everything it writes into a script block**, including
+  theme and map names.
+
 ### Changed
 
 - **Bars are capped at 72px.** ECharts sizes a bar to its share of the category

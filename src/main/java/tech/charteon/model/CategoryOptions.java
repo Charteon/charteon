@@ -22,6 +22,7 @@ import java.util.Map;
 
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 
 import net.sf.jasperreports.engine.JRRuntimeException;
 
@@ -117,7 +118,7 @@ final class CategoryOptions
 		categoryAxis.set("data", categoriesNode);
 		applyAxisTitle(categoryAxis, categoryAxisTitle, false);
 
-		String formatter = NumberFormatJs.numberFormatterJs(settings);
+		TextNode formatter = NumberFormatJs.numberFormatterJs(settings);
 		if (data.hasSecondaryAxis())
 		{
 			// combo chart with a second value axis: bars on the primary, e.g. a
@@ -141,7 +142,7 @@ final class CategoryOptions
 		}
 		if (formatter != null)
 		{
-			tooltip.put("valueFormatter", formatter);
+			tooltip.set("valueFormatter", formatter);
 		}
 
 		String axisIndexKey = horizontal ? "xAxisIndex" : "yAxisIndex";
@@ -196,11 +197,11 @@ final class CategoryOptions
 		}
 	}
 
-	private static void applyAxisFormatter(ObjectNode axis, String formatter)
+	private static void applyAxisFormatter(ObjectNode axis, TextNode formatter)
 	{
 		if (formatter != null)
 		{
-			axis.putObject("axisLabel").put("formatter", formatter);
+			axis.putObject("axisLabel").set("formatter", formatter);
 		}
 	}
 
@@ -306,7 +307,8 @@ final class CategoryOptions
 		if (settings.showValues() && pieExpr != null)
 		{
 			// format the slice value with valueFormat, keeping "name: value"
-			label.put("formatter", "js:function(p){return p.name+': '+(" + pieExpr + ")(p);}");
+			label.set("formatter",
+				OptionText.code("function(p){return p.name+': '+(" + pieExpr + ")(p);}"));
 		}
 		else
 		{
@@ -591,8 +593,8 @@ final class CategoryOptions
 		singleAxis.put("interval", 1);
 		singleAxis.put("bottom", 40);
 		ObjectNode axisLabel = singleAxis.putObject("axisLabel");
-		axisLabel.put("formatter", "js:function(v){var c=" + categoriesJson.toString()
-			+ ";return c[Math.round(v)]||'';}");
+		axisLabel.set("formatter", OptionText.code("function(v){var c=" + categoriesJson.toString()
+			+ ";return c[Math.round(v)]||'';}"));
 
 		ArrayNode seriesArray = option.putArray("series");
 		ObjectNode seriesNode = seriesArray.addObject();

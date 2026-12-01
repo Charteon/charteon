@@ -17,6 +17,8 @@
  */
 package tech.charteon.model;
 
+import com.fasterxml.jackson.databind.node.TextNode;
+
 import tech.charteon.model.EChartsOptionBuilder.Settings;
 
 /**
@@ -34,10 +36,10 @@ final class NumberFormatJs
 	 * callback accepts either a raw value (axis label) or a params object with a
 	 * {@code .value} (series label / tooltip), so it works in all three roles.
 	 */
-	static String numberFormatterJs(Settings settings)
+	static TextNode numberFormatterJs(Settings settings)
 	{
 		String expr = numberFormatterExpr(settings);
-		return expr == null ? null : "js:" + expr;
+		return expr == null ? null : OptionText.code(expr);
 	}
 
 	/**

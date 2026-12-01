@@ -24,12 +24,18 @@
     // Function revival: option values are transported as JSON, which cannot
     // carry functions; string values prefixed with "js:" (e.g. the custom
     // series renderItem, or formatter callbacks) are revived into functions.
-    // The code originates from the report template and runs with the same
-    // trust as any report expression.
+    // Only the option builder and optionExpression produce such strings; text
+    // that merely looks like one arrives with a "jstext:" prefix (see the Java
+    // class OptionText) and stays text.
+    var evaluated = false;
     function revive(node) {
         if (typeof node === 'string') {
             if (node.indexOf('js:') === 0) {
+                evaluated = true;
                 return (0, eval)('(' + node.substring(3) + ')');
+            }
+            if (node.indexOf('jstext:') === 0) {
+                return node.substring(7);
             }
             return node;
         }
@@ -49,7 +55,11 @@
         }
         return node;
     }
-    global.__charteonRevive = revive;
+    // Whether this context ever ran code from an option. Such code can leave
+    // anything behind, so the Java side does not reuse the context.
+    Object.defineProperty(global, '__charteonEvaluated', {
+        value: function () { return evaluated; }
+    });
 
     // Maps registered in this context, by name, with the revision of the content
     // that was registered. This context is pooled and outlives any one chart, so
