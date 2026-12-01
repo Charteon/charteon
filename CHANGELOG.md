@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
 ### Security
 
 - **Report data is no longer evaluated as JavaScript.** A title, category,
@@ -23,6 +25,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Dependency refresh.** GraalJS/polyglot 25.3.4.1 -> 25.4.4.1.1, Batik
+  1.19 -> 1.20, Maven 3.10.0, maven-surefire-plugin 3.6.1,
+  maven-enforcer-plugin 3.7.0.
 - **Bars are capped at 72px.** ECharts sizes a bar to its share of the category
   band, so a two-category chart in a 640px-wide element drew 156px-wide bars —
   a colour field rather than a bar. Line series are unaffected.
