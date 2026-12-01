@@ -235,7 +235,7 @@ public final class EChartsOptionBuilder
 							data.boxplot() == null ? new BoxplotChartData() : data.boxplot());
 						break;
 					case CANDLESTICK:
-						buildCandlestickOption(option, settings,
+						buildCandlestickOption(option,
 							data.candlestick() == null ? new CandlestickChartData() : data.candlestick());
 						break;
 				}
@@ -1536,7 +1536,7 @@ public final class EChartsOptionBuilder
 	}
 
 	private static void buildCandlestickOption(
-		ObjectNode option, Settings settings, CandlestickChartData data)
+		ObjectNode option, CandlestickChartData data)
 	{
 		option.putObject("tooltip").put("trigger", "axis");
 		ObjectNode grid = option.putObject("grid");
