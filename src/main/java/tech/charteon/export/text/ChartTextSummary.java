@@ -17,6 +17,9 @@
  */
 package tech.charteon.export.text;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -31,6 +34,8 @@ import tech.charteon.component.ChartComponent;
  */
 public final class ChartTextSummary
 {
+	private static final Log log = LogFactory.getLog(ChartTextSummary.class);
+
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	private ChartTextSummary()
@@ -86,7 +91,9 @@ public final class ChartTextSummary
 		}
 		catch (Exception e)
 		{
-			// the fallback must never break a text export
+			// the fallback must never break a text export, but it must not hide
+			// why the data is missing either
+			log.warn("Charteon: could not summarize the chart as text", e);
 			return "[chart]";
 		}
 	}

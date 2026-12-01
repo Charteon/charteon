@@ -31,7 +31,7 @@ import static tech.charteon.model.EChartsOptionBuilder.putNumber;
 import static tech.charteon.model.EChartsOptionBuilder.scaleSymbolSize;
 
 /**
- * The relation family: graph, sankey, chord-like and lines charts.
+ * The relation family: graph, sankey and lines charts.
  */
 final class RelationOptions
 {

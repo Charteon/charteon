@@ -17,19 +17,32 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 25
           server-id: github
 
+      - name: Check that the tag names the version in the POM
+        # A package version cannot be published twice, so a wrong one is
+        # permanent. The tag arrives through the environment, not spliced into
+        # the script.
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+        run: |
+          version="$(bash ./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match POM version $version"
+            exit 1
+          fi
+
       - name: Deploy to GitHub Packages
         run: >
-          bash ./mvnw -B deploy -DskipTests
+          bash ./mvnw -B deploy -Djava.awt.headless=true
           -DaltDeploymentRepository=github::https://maven.pkg.github.com/${{ github.repository }}
         env:
           GITHUB_ACTOR: ${{ github.actor }}
