@@ -104,4 +104,15 @@ public class FillRelationDataset extends JRFillElementDataset
 	{
 		// expressions are collected at compile time by ChartComponentCompiler
 	}
+
+	/**
+	 * Not supported: a fill dataset belongs to one running fill, and a copy
+	 * would share its collected data.
+	 */
+	@Override
+	public Object clone()
+	{
+		throw new UnsupportedOperationException(
+			"FillRelationDataset cannot be cloned");
+	}
 }

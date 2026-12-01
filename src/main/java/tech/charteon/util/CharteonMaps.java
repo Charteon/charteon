@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.sf.jasperreports.engine.JRRuntimeException;
@@ -44,7 +45,7 @@ public final class CharteonMaps
 	private static final String RESOURCE_SUFFIX = ".geo.json";
 
 	private static final Map<String, String> REGISTERED = new ConcurrentHashMap<>();
-	private static final Map<String, String> RESOURCE_CACHE = new ConcurrentHashMap<>();
+	private static final Map<String, Optional<String>> RESOURCE_CACHE = new ConcurrentHashMap<>();
 
 	/**
 	 * How often each name has been re-registered.
@@ -119,14 +120,10 @@ public final class CharteonMaps
 		{
 			return null;
 		}
-		return RESOURCE_CACHE.computeIfAbsent(name, CharteonMaps::loadResource) == NOT_FOUND
-			? null
-			: RESOURCE_CACHE.get(name);
+		return RESOURCE_CACHE.computeIfAbsent(name, CharteonMaps::loadResource).orElse(null);
 	}
 
-	private static final String NOT_FOUND = new String("\0charteon-map-not-found");
-
-	private static String loadResource(String name)
+	private static Optional<String> loadResource(String name)
 	{
 		String resource = RESOURCE_PREFIX + name + RESOURCE_SUFFIX;
 		ClassLoader classLoader = CharteonMaps.class.getClassLoader();
@@ -134,9 +131,9 @@ public final class CharteonMaps
 		{
 			if (in == null)
 			{
-				return NOT_FOUND;
+				return Optional.empty();
 			}
-			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			return Optional.of(new String(in.readAllBytes(), StandardCharsets.UTF_8));
 		}
 		catch (IOException e)
 		{

@@ -117,4 +117,15 @@ public class FillCategoryDataset extends JRFillElementDataset
 		// expressions are collected at compile time by ChartComponentCompiler;
 		// nothing to collect on the fill-time instance
 	}
+
+	/**
+	 * Not supported: a fill dataset belongs to one running fill, and a copy
+	 * would share its collected data.
+	 */
+	@Override
+	public Object clone()
+	{
+		throw new UnsupportedOperationException(
+			"FillCategoryDataset cannot be cloned");
+	}
 }
