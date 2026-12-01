@@ -26,6 +26,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.fasterxml.jackson.databind.node.TextNode;
+
 import net.sf.jasperreports.engine.JRGenericPrintElement;
 import net.sf.jasperreports.engine.JRRuntimeException;
 import net.sf.jasperreports.engine.export.GenericElementHtmlHandler;
@@ -76,7 +78,8 @@ public class ChartElementHtmlHandler implements GenericElementHtmlHandler
 	 */
 	private static final String REVIVE_SCRIPT =
 		"function __charteonRevive(n){"
-		+ "if(typeof n==='string'){return n.indexOf('js:')===0?(0,eval)('('+n.substring(3)+')'):n;}"
+		+ "if(typeof n==='string'){return n.indexOf('js:')===0?(0,eval)('('+n.substring(3)+')')"
+		+ ":n.indexOf('jstext:')===0?n.substring(7):n;}"
 		+ "if(Array.isArray(n)){for(var i=0;i<n.length;i++){n[i]=__charteonRevive(n[i]);}return n;}"
 		+ "if(n!==null&&typeof n==='object'){for(var k in n){if(Object.prototype.hasOwnProperty.call(n,k)){n[k]=__charteonRevive(n[k]);}}return n;}"
 		+ "return n;}";
@@ -116,7 +119,8 @@ public class ChartElementHtmlHandler implements GenericElementHtmlHandler
 						+ "\"; register it via CharteonMaps.register(...) or provide a classpath"
 						+ " resource tech/charteon/maps/" + mapName + ".geo.json");
 				}
-				html.append("<!-- charteon:geo-map ").append(mapName).append(" -->\n")
+				html.append("<!-- charteon:geo-map ")
+					.append(mapName.replaceAll("[^\\w.]", "_")).append(" -->\n")
 					.append("<script>\n")
 					.append("echarts.registerMap(").append(quoteJsString(mapName)).append(", ")
 					.append(scriptSafe(geoJson)).append(");\n")
@@ -183,16 +187,31 @@ public class ChartElementHtmlHandler implements GenericElementHtmlHandler
 	}
 
 	/**
-	 * The option JSON is emitted inside a script block; a literal
-	 * {@code </script>} inside string values would terminate it early.
+	 * Makes JSON safe inside a script block. In JSON these characters occur only
+	 * within strings, where the escape means the same; unescaped they could end
+	 * the block, or - {@code <!--} followed by {@code <script} - keep it from
+	 * ending.
 	 */
 	private static String scriptSafe(String json)
 	{
-		return json.replace("</", "<\\/");
+		StringBuilder safe = new StringBuilder(json.length() + 64);
+		for (int i = 0; i < json.length(); i++)
+		{
+			char c = json.charAt(i);
+			if (c == '<' || c == '>' || c == '&' || c == 0x2028 || c == 0x2029)
+			{
+				safe.append('\\').append('u').append(String.format("%04x", (int) c));
+			}
+			else
+			{
+				safe.append(c);
+			}
+		}
+		return safe.toString();
 	}
 
 	private static String quoteJsString(String value)
 	{
-		return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'";
+		return scriptSafe(TextNode.valueOf(value).toString());
 	}
 }

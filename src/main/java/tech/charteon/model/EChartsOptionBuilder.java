@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 
 import net.sf.jasperreports.engine.JRRuntimeException;
 
@@ -249,6 +250,9 @@ public final class EChartsOptionBuilder
 			addColorPalette(option, settings);
 			addTextStyle(option, settings);
 			addAria(option, settings);
+
+			// before the merge: only optionExpression may contribute functions
+			OptionText.protect(option);
 
 			if (rawOptionJson != null && !rawOptionJson.isBlank())
 			{
@@ -572,10 +576,10 @@ public final class EChartsOptionBuilder
 			settings.stacked() ? "inside" : (settings.horizontal() ? "right" : "top"));
 		// outside labels inherit no usable color in SSR output; fix it
 		label.put("color", settings.stacked() ? "#fff" : settings.textColor());
-		String formatter = NumberFormatJs.numberFormatterJs(settings);
+		TextNode formatter = NumberFormatJs.numberFormatterJs(settings);
 		if (formatter != null)
 		{
-			label.put("formatter", formatter);
+			label.set("formatter", formatter);
 		}
 		// With many categories the value labels would collide into an unreadable
 		// mess; hideOverlap drops colliding ones (all show when there is room,

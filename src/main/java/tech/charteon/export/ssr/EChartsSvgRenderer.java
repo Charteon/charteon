@@ -21,11 +21,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
+import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Source;
 import org.graalvm.polyglot.Value;
 
@@ -51,6 +55,14 @@ public final class EChartsSvgRenderer
 	private static final int POOL_SIZE =
 		Math.max(1, Math.min(4, java.lang.Runtime.getRuntime().availableProcessors() / 2));
 
+	/**
+	 * System property: the time limit for one chart in seconds, 60 by default.
+	 * A chart that exceeds it is cancelled, so it cannot occupy a context forever.
+	 */
+	public static final String PROPERTY_RENDER_TIMEOUT = "tech.charteon.render.timeout.seconds";
+
+	private static final int DEFAULT_RENDER_TIMEOUT = 60;
+
 	/** How long {@link #shutdown()} waits for renders in flight before closing anyway. */
 	private static final int SHUTDOWN_WAIT_SECONDS = 10;
 
@@ -65,6 +77,11 @@ public final class EChartsSvgRenderer
 		final Source bootstrapSource;
 		final ConcurrentLinkedQueue<Context> pool = new ConcurrentLinkedQueue<>();
 		final Semaphore permits = new Semaphore(POOL_SIZE);
+		final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor(task -> {
+			Thread thread = new Thread(task, "charteon-render-watchdog");
+			thread.setDaemon(true);
+			return thread;
+		});
 
 		GraalRuntime()
 		{
@@ -200,6 +217,10 @@ public final class EChartsSvgRenderer
 			{
 				context = createContext(rt);
 			}
+			final Context rendering = context;
+			Future<?> timeout = rt.watchdog.schedule(
+				() -> closeQuietly(rendering), timeoutSeconds(), TimeUnit.SECONDS);
+			boolean reusable = false;
 			try
 			{
 				if (mapGeoJson != null)
@@ -211,12 +232,36 @@ public final class EChartsSvgRenderer
 				}
 				Value render = context.getBindings("js").getMember("__charteonRender");
 				Value svg = render.execute(optionJson, width, height, theme);
-				return svg.asString();
+				String result = svg.asString();
+				reusable = !context.getBindings("js").getMember("__charteonEvaluated")
+					.execute().asBoolean();
+				return result;
 			}
 			finally
 			{
-				rt.pool.offer(context);
+				// Back into the pool only if nothing of this chart can stay behind:
+				// code from the option may have changed globals, and after a failure
+				// the state is unknown. Not cancelling in time means the watchdog is
+				// closing the context right now.
+				if (timeout.cancel(false) && reusable)
+				{
+					rt.pool.offer(context);
+				}
+				else
+				{
+					closeQuietly(context);
+				}
 			}
+		}
+		catch (PolyglotException e)
+		{
+			if (e.isCancelled())
+			{
+				throw new JRRuntimeException("Charteon: chart rendering was cancelled; it took longer"
+					+ " than " + timeoutSeconds() + " seconds (system property "
+					+ PROPERTY_RENDER_TIMEOUT + ") or the renderer was shut down", e);
+			}
+			throw new JRRuntimeException("Charteon: server-side chart rendering failed", e);
 		}
 		catch (RuntimeException e)
 		{
@@ -280,6 +325,7 @@ public final class EChartsSvgRenderer
 		{
 			Thread.currentThread().interrupt();
 		}
+		local.watchdog.shutdownNow();
 		for (Context context = local.pool.poll(); context != null; context = local.pool.poll())
 		{
 			closeQuietly(context);
@@ -294,6 +340,11 @@ public final class EChartsSvgRenderer
 		{
 			// Closing twice, or closing what never opened, is not a failure here.
 		}
+	}
+
+	private static int timeoutSeconds()
+	{
+		return Math.max(1, Integer.getInteger(PROPERTY_RENDER_TIMEOUT, DEFAULT_RENDER_TIMEOUT));
 	}
 
 	private static void closeQuietly(Context context)

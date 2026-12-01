@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import net.sf.jasperreports.engine.JRGenericPrintElement;
 
 import tech.charteon.component.ChartComponent;
+import tech.charteon.model.OptionText;
 
 /**
  * Builds the textual fallback used by text-based export formats (CSV), which
@@ -62,7 +63,7 @@ public final class ChartTextSummary
 			JsonNode title = option.path("title").path("text");
 			if (title.isTextual())
 			{
-				text.append(title.asText());
+				text.append(OptionText.plain(title.asText()));
 			}
 			else
 			{
@@ -78,7 +79,7 @@ public final class ChartTextSummary
 				JsonNode name = series.path("name");
 				if (name.isTextual() && !name.asText().isEmpty())
 				{
-					text.append(name.asText()).append(": ");
+					text.append(OptionText.plain(name.asText())).append(": ");
 				}
 				appendData(text, series.path("data"), categories);
 				if (series.has("links"))
@@ -114,7 +115,7 @@ public final class ChartTextSummary
 				JsonNode value = item.path("value");
 				if (name.isTextual())
 				{
-					text.append(name.asText()).append('=');
+					text.append(OptionText.plain(name.asText())).append('=');
 				}
 				appendValue(text, value.isMissingNode() ? item : value);
 			}
@@ -122,7 +123,7 @@ public final class ChartTextSummary
 			{
 				if (categories.isArray() && i < categories.size())
 				{
-					text.append(categories.get(i).asText()).append('=');
+					text.append(OptionText.plain(categories.get(i).asText())).append('=');
 				}
 				appendValue(text, item);
 			}
@@ -139,9 +140,9 @@ public final class ChartTextSummary
 			{
 				text.append(", ");
 			}
-			text.append(link.path("source").asText())
+			text.append(OptionText.plain(link.path("source").asText()))
 				.append(" > ")
-				.append(link.path("target").asText());
+				.append(OptionText.plain(link.path("target").asText()));
 			JsonNode value = link.path("value");
 			if (value.isNumber())
 			{
@@ -161,13 +162,13 @@ public final class ChartTextSummary
 				{
 					text.append(' ');
 				}
-				text.append(value.get(i).asText());
+				text.append(OptionText.plain(value.get(i).asText()));
 			}
 			text.append(']');
 		}
 		else
 		{
-			text.append(value.asText());
+			text.append(OptionText.plain(value.asText()));
 		}
 	}
 }

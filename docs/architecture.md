@@ -184,9 +184,19 @@ in the GraalJS SSR context (PDF/raster) and in the browser (HTML export).
 { "series": { "renderItem": "js:function(params, api) { ... }" } }
 ```
 
-The revived code originates from the report template and runs with exactly
-the same trust level as any other report expression — it is report-author
-code, not end-user input. Note the deep-merge convenience rule: a raw-option
+Only two sources can contribute such a string: the option builder (number
+formatters) and `optionExpression`, which runs with the same trust as any
+other report expression. Titles, categories, series names, labels and
+component attributes are text: if one starts with `js:`, the builder marks it
+with a `jstext:` prefix that the renderers remove again.
+
+**Never concatenate data into `optionExpression`.** Whatever the expression
+returns is template code, including a field value spliced into it.
+
+A server-side context that ran code from an option is discarded instead of
+going back to the pool, and a chart that takes longer than 60 seconds is
+cancelled (`-Dtech.charteon.render.timeout.seconds`). Reports filled with an
+older version carry options without the marker and should be filled again. Note the deep-merge convenience rule: a raw-option
 *object* merged over the generated series *array* is merged into every
 series element, so `renderItem` (or any per-series option) can be injected
 without replacing the generated data.
